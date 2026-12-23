@@ -1,0 +1,15 @@
+{
+  "name": "macha434-agent-kit",
+  "owner": {
+    "name": "macha434",
+    "url": "https://github.com/macha434"
+  },
+  "description": "macha434 の個人スキル。",
+  "plugins": [
+    {
+      "name": "macha-agent-kit",
+      "source": "./plugins/macha-agent-kit",
+      "description": "日本語の文章作成、報告、変更の提案と説明、スキル改善の個人スキル。"
+    }
+  ]
+}

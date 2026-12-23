@@ -1,0 +1,18 @@
+{
+  "name": "macha-agent-kit",
+  "version": "0.1.0",
+  "description": "日本語の文章作成、報告、変更の提案と説明、スキル改善の個人スキル。",
+  "author": {
+    "name": "macha434",
+    "url": "https://github.com/macha434"
+  },
+  "repository": "https://github.com/macha434/macha-agent-kit",
+  "skills": "./skills/",
+  "interface": {
+    "displayName": "Macha Agent Kit",
+    "shortDescription": "個人用の文章・報告・変更スキル",
+    "developerName": "macha434",
+    "category": "Productivity",
+    "capabilities": []
+  }
+}

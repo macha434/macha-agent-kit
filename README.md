@@ -1,0 +1,136 @@
+# macha-agent-kit
+
+AI エージェント（Claude Code、Codex CLI、GitHub Copilot CLI）で使う、個人スキルと共通指示を管理するリポジトリ。
+
+## 仕組み
+
+```
+macha-agent-kit
+├─ plugins/macha-agent-kit/skills/  ── プラグインとして導入 ──┐
+└─ instructions/common.md           ── スクリプトでコピー  ──┴→ 各エージェント
+```
+
+共通指示をスクリプトで配るのは、プラグインに入れた指示ファイルは常時読み込まれないためである。
+
+## スキル
+
+| スキル | 使う場面 |
+| --- | --- |
+| `japanese-writing` | 日本語文章の作成と推敲 |
+| `findings-report` | 調査結果や対応方針の報告文 |
+| `change-proposal` | 変更前の修正案の提示 |
+| `change-summary` | 変更後の変更点の説明 |
+| `skill-improvement` | 会話を元にしたスキルと共通指示の改善 |
+
+各スキルの手順と判断基準は `SKILL.md` にまとめている。別のファイルに分けると、読み込みが権限で止まり基準が使われないことがある。文章を作る3スキルの「文章共通の基準」は同じ内容にし、`bash scripts/check.sh` で確かめる。
+
+## 導入
+
+### スキル
+
+Claude Code:
+
+```sh
+claude plugin marketplace add macha434/macha-agent-kit
+claude plugin install macha-agent-kit@macha434-agent-kit
+```
+
+Codex CLI（実機では未確認）:
+
+```sh
+codex plugin marketplace add macha434/macha-agent-kit
+codex plugin add macha-agent-kit@macha434-agent-kit
+```
+
+GitHub Copilot CLI（実機では未確認）:
+
+```sh
+copilot plugin marketplace add macha434/macha-agent-kit
+copilot plugin install macha-agent-kit@macha434-agent-kit
+```
+
+### 共通指示
+
+clone して、まず dry-run で書き込み先を確認する。
+
+```sh
+git clone https://github.com/macha434/macha-agent-kit.git
+cd macha-agent-kit
+```
+
+| シェル | 確認 | 実行 |
+| --- | --- | --- |
+| bash（Linux、macOS、WSL、Git Bash） | `bash scripts/install-instructions.sh --dry-run` | `bash scripts/install-instructions.sh` |
+| PowerShell | `pwsh -File scripts/install-instructions.ps1 -DryRun` | `pwsh -File scripts/install-instructions.ps1` |
+
+末尾に `claude`、`codex`、`copilot` を付けると、対象を絞れる。
+
+| 対象 | 書き込み先 |
+| --- | --- |
+| claude | `~/.claude/AGENTS.md`。`~/.claude/CLAUDE.md` に `@AGENTS.md` を追記する（`@~/.claude/AGENTS.md` があれば追記しない） |
+| codex | `~/.codex/AGENTS.md` |
+| copilot | `~/.copilot/copilot-instructions.md` |
+
+書き込み先は共通指示の内容で**置き換わる**。内容が違う既存ファイルは `.bak-<日時>` に退避する。
+
+WSL と Windows はホームが別なので、両方で使う場合はそれぞれで実行する。
+
+## 更新
+
+編集はこのリポジトリで行い、commit して push する。導入先のコピーは直接編集しない。
+
+### スキル
+
+Claude Code（反映は次のセッションから）:
+
+```sh
+claude plugin marketplace update macha434-agent-kit
+claude plugin update macha-agent-kit@macha434-agent-kit
+```
+
+Claude Code 用の `plugin.json` には `version` を書いていない。commit が新しい版になるので、番号を上げる作業は要らない。
+
+Codex CLI（未確認）:
+
+```sh
+codex plugin marketplace upgrade macha434-agent-kit
+```
+
+これで導入済みのプラグインまで新しくなるかは、公式ドキュメントに記載がない。反映されなければ、入れ直す。Codex 用の `plugin.json` の `version` も上げる。
+
+GitHub Copilot CLI（未確認）:
+
+```sh
+copilot plugin marketplace update macha434-agent-kit
+copilot plugin update macha-agent-kit
+```
+
+### 共通指示
+
+```sh
+git pull
+bash scripts/install-instructions.sh
+```
+
+PowerShell では `pwsh -File scripts/install-instructions.ps1` を使う。
+
+## 削除
+
+```sh
+claude plugin uninstall macha-agent-kit@macha434-agent-kit
+claude plugin marketplace remove macha434-agent-kit
+```
+
+共通指示は、退避した `.bak-<日時>` を元の名前に戻す。
+
+## 開発
+
+```sh
+claude plugin validate .
+claude plugin validate plugins/macha-agent-kit
+bash scripts/check.sh
+```
+
+## 今後
+
+- 使いながら出た指摘は、`skill-improvement` で反映する。

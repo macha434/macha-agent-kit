@@ -1,0 +1,20 @@
+{
+  "name": "macha434-agent-kit",
+  "interface": {
+    "displayName": "Macha Agent Kit"
+  },
+  "plugins": [
+    {
+      "name": "macha-agent-kit",
+      "source": {
+        "source": "local",
+        "path": "./plugins/macha-agent-kit"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "category": "Productivity"
+    }
+  ]
+}
