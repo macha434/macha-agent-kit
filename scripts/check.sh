@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# 文章を作る3スキルの「文章共通の基準」が同じ内容かを確かめる。
+# スキル間で同じ内容にする節（文章共通の基準、導入先の更新）を確かめる。
 set -euo pipefail
 cd "$(dirname "${BASH_SOURCE[0]}")/../plugins/macha-agent-kit/skills"
 
@@ -11,3 +11,10 @@ for s in findings-report change-summary; do
     [ "$(block $s)" = "$base" ] || { echo "NG: $s の共通の基準が japanese-writing と違う" >&2; exit 1; }
 done
 echo "OK: 文章共通の基準は一致している"
+
+update_block() { tr -d '\r' < "$1/SKILL.md" | sed -n '/^## 導入先の更新$/,$p'; }
+
+base=$(update_block kit-sync)
+[ -n "$base" ] || { echo "NG: kit-sync に導入先の更新が無い" >&2; exit 1; }
+[ "$(update_block skill-improvement)" = "$base" ] || { echo "NG: 導入先の更新が kit-sync と skill-improvement で違う" >&2; exit 1; }
+echo "OK: 導入先の更新は一致している"
