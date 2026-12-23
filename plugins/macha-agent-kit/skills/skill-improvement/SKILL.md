@@ -13,8 +13,8 @@ description: 会話で出た指摘、言い直し、追加の指示を元に、m
 4. 1件だけを下の形で示し、承認を待つ。
 5. 承認されたら反映してから、次の1件を示す。
 6. すべて終わったら change-summary の形で説明する。
-7. すべて反映したら、clone に commit して導入先に反映する（`claude plugin marketplace update macha434-agent-kit` と `claude plugin update macha-agent-kit@macha434-agent-kit`。`instructions/common.md` を変えた場合は README の「共通指示」のスクリプトも実行する）。commit は手元だけで、承認した反映の一部として行う。
-8. push は指示されたときだけ行う。「反映して」は push の指示ではない。GitHub から直接導入している PC では、push するまで導入先は変わらないことを伝える。
+7. すべて反映したら、clone に commit して、下の「導入先の更新」を実行する。commit は手元だけで、承認した反映の一部として行う。
+8. push は指示されたときだけ行う。push するときに `plugins/` の変更があれば、`.codex-plugin/plugin.json` の `version` を上げて commit してから push する。「反映して」は push の指示ではない。GitHub から直接導入している PC では、push するまで導入先は変わらないことを伝える。
 
 ## 1件の形
 
@@ -46,3 +46,68 @@ description: 会話で出た指摘、言い直し、追加の指示を元に、m
 - 会話から、再利用できる判断基準を抽出する。
 - 根拠の発言、現行文、修正案を1件ずつ示す。
 - 承認された後に反映する。
+
+## 導入先の更新
+
+clone の内容を、導入済みのエージェントに反映する。判別、更新、確認の順に、エージェントごとに行う。
+
+### 1. 判別
+
+`claude`、`codex`、`copilot` のコマンドがあるかを確かめる。コマンドが無いエージェントは対象外にする（`~/.codex` などのフォルダがあるだけでは導入済みとみなさない）。
+
+プラグインが一覧に無いエージェントは、プラグインの更新の対象外にする。新しく導入しない。一覧のコマンドが失敗した場合は、未導入とせず「判別できない」と伝える。
+
+| エージェント | プラグインの一覧 | 導入方法の見分け方 |
+|---|---|---|
+| Claude Code | `claude plugin list --json` の `macha-agent-kit@macha434-agent-kit` | `claude plugin marketplace list --json` の `source` が `directory` なら手元のフォルダ、それ以外は Git |
+| Codex CLI | `codex plugin list --json` の `installed` | `codex plugin marketplace list --json` の `marketplaceSource.sourceType` が `git` なら Git、それ以外は手元のフォルダ |
+| Copilot CLI | `copilot plugin list --json` | `copilot plugin marketplace list` の取得元がパスなら手元のフォルダ、それ以外は Git |
+
+手元のフォルダから導入している場合は、そのフォルダがこの clone かを確かめる。違えば聞く。
+
+無効にしているプラグイン（一覧の `enabled` が `false`）は更新せず、更新してよいかを聞く。`codex plugin add` は無効なプラグインを有効に戻すので、了承を得て更新した後は、有効に戻ったことを伝える。
+
+共通指示は、コマンドがあるエージェントについて、書き込み先のファイルで判別する。書き込み先は `~/.claude/AGENTS.md`、`~/.codex/AGENTS.md`、`~/.copilot/copilot-instructions.md`（`CLAUDE_CONFIG_DIR`、`CODEX_HOME`、`COPILOT_HOME` があればそのフォルダ）。
+
+| 書き込み先の状態 | 扱い |
+|---|---|
+| ファイルが無い | 未導入。対象外 |
+| `instructions/common.md` の今の版か過去の版と同じ | 導入済み。更新する |
+| どの版とも違う | 手で編集されている可能性がある。差分を示し、置き換えるかを聞く |
+
+版の照合は clone で行う。`git hash-object --path=instructions/common.md <書き込み先>` の値が、`git log --all --raw --no-abbrev --format= -- instructions/common.md` に出れば、どれかの版と同じ。
+
+### 2. 更新
+
+| エージェント | Git から導入 | 手元のフォルダから導入 |
+|---|---|---|
+| Claude Code | `claude plugin marketplace update macha434-agent-kit` の後に `claude plugin update macha-agent-kit@macha434-agent-kit` | 同じ |
+| Codex CLI | `codex plugin marketplace upgrade macha434-agent-kit` の後に `codex plugin add macha-agent-kit@macha434-agent-kit --json` | `codex plugin add` だけ（`upgrade` は Git 用） |
+| Copilot CLI | `copilot plugin marketplace update macha434-agent-kit` の後に `copilot plugin update macha-agent-kit` | コマンドは不要（フォルダを直接読む） |
+
+- Claude Code の導入先が user スコープでなければ、`--scope <一覧の scope>` を付ける。
+- `codex plugin add` が導入済みを理由に失敗する場合は、`codex plugin remove macha-agent-kit@macha434-agent-kit` をしてから `add` する。`add` に失敗すると未導入のまま残るので、そのことと `add` のコマンドを伝える。
+- 共通指示は clone で `bash scripts/install-instructions.sh <対象名>`（PowerShell では `pwsh -File scripts/install-instructions.ps1 <対象名>`）を実行する。対象名（`claude` `codex` `copilot`）は必ず指定する。省くと、コマンドが無いエージェントの設定フォルダにも書き込む。
+- コマンドの終了コードが0でなければ、そのエージェントの更新はそこで止めて伝える。Claude Code は、取得に失敗した後でも `plugin update` が「最新」と表示することがある。
+
+### 3. 反映の確認
+
+コマンドの成功表示では判断せず、導入先のファイルを比較元と比べる。
+
+| 導入方法 | 比較元 |
+|---|---|
+| 手元のフォルダ | clone の今の内容 |
+| Git | `git fetch origin` 後の `origin/main`。clone と違う場合は `git worktree add --detach <一時フォルダ> origin/main` で取り出し、確認後に `git worktree remove` で消す |
+
+| エージェント | プラグインの導入先 |
+|---|---|
+| Claude Code | `claude plugin list --json` の `readFromFolder`。無ければ `installPath` |
+| Codex CLI | `codex plugin add --json` の `installedPath` |
+| Copilot CLI | Git は `<COPILOT_HOME、無ければ ~/.copilot>/installed-plugins/macha434-agent-kit/macha-agent-kit`、手元のフォルダはそのフォルダの `plugins/macha-agent-kit` |
+
+- プラグイン: `git diff --no-index --ignore-cr-at-eol <比較元>/plugins/macha-agent-kit/skills <導入先>/skills`
+- 共通指示: `git diff --no-index --ignore-cr-at-eol <clone>/instructions/common.md <書き込み先>`
+- 何も出ず終了コードが0なら反映済み。差がある場合やパスが見つからない場合は、更新を1回やり直す。それでも直らなければ「未反映」として、差分と復旧のコマンドを伝える。反映できたとは言わない。
+- Git の比較元を `git fetch origin` で取得できなければ、そのエージェントは「確認できない」とする。古い `origin/main` と一致しても、反映済みとは言わない。
+- Git から導入しているエージェントのプラグインには、push していない変更は届かない。そのことを伝える。
+- 対象にしたエージェント、対象外にした理由、確認の結果を伝える。反映は次のセッションから効く。

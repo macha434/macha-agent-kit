@@ -23,7 +23,7 @@ macha-agent-kit
 | `skill-improvement` | 会話を元にしたスキルと共通指示の改善 |
 | `kit-sync` | main との差分の持ち帰りと取り込み |
 
-各スキルの手順と判断基準は `SKILL.md` にまとめている。別のファイルに分けると、読み込みが権限で止まり基準が使われないことがある。文章を作る3スキルの「文章共通の基準」は同じ内容にし、`bash scripts/check.sh` で確かめる。
+各スキルの手順と判断基準は `SKILL.md` にまとめている。別のファイルに分けると、読み込みが権限で止まり基準が使われないことがある。文章を作る3スキルの「文章共通の基準」と、`kit-sync` と `skill-improvement` の「導入先の更新」は同じ内容にし、`bash scripts/check.sh` で確かめる。
 
 ## 導入
 
@@ -80,6 +80,8 @@ WSL と Windows はホームが別なので、両方で使う場合はそれぞ�
 
 編集は clone で行う。導入先のコピーは更新で消えるので直接編集しない。
 
+`skill-improvement` と `kit-sync` は、コマンドがありプラグインや共通指示を導入済みのエージェントだけを更新し、導入先のファイルを比較して反映を確かめる。手動で更新する場合は次のとおり。
+
 ### スキル
 
 Claude Code（反映は次のセッションから）:
@@ -89,31 +91,34 @@ claude plugin marketplace update macha434-agent-kit
 claude plugin update macha-agent-kit@macha434-agent-kit
 ```
 
-Claude Code 用の `plugin.json` には `version` を書いていない。commit が新しい版になるので、番号を上げる作業は要らない。
+Claude Code 用の `plugin.json` には `version` を書いていない。commit が新しい版になるので、番号を上げる作業は要らない。手元のフォルダを marketplace にした場合は、そのフォルダを直接読むことがある（`claude plugin list --json` の `readFromFolder`）。
 
-Codex CLI（未確認）:
+Codex CLI（実機では未確認）:
 
 ```sh
 codex plugin marketplace upgrade macha434-agent-kit
+codex plugin add macha-agent-kit@macha434-agent-kit
 ```
 
-これで導入済みのプラグインまで新しくなるかは、公式ドキュメントに記載がない。反映されなければ、入れ直す。Codex 用の `plugin.json` の `version` も上げる。
+`upgrade` は Git の marketplace の取得内容を更新するもので、導入済みのプラグインは `add` し直す。手元のフォルダから導入した場合は `add` だけを実行する。無効にしたプラグインは `add` で有効に戻る。`plugins/` の変更を push するときは、Codex 用の `plugin.json` の `version` も上げる。
 
-GitHub Copilot CLI（未確認）:
+GitHub Copilot CLI（実機では未確認）:
 
 ```sh
 copilot plugin marketplace update macha434-agent-kit
 copilot plugin update macha-agent-kit
 ```
 
+手元のフォルダから導入した場合は、フォルダを直接読むので上のコマンドは要らない。
+
 ### 共通指示
 
 ```sh
 git pull
-bash scripts/install-instructions.sh
+bash scripts/install-instructions.sh claude
 ```
 
-PowerShell では `pwsh -File scripts/install-instructions.ps1` を使う。
+末尾は導入しているエージェント名にする（省くと、設定フォルダがあるエージェントすべてに書き込む）。PowerShell では `pwsh -File scripts/install-instructions.ps1 claude` を使う。
 
 ## 社用 PC（push しない）
 
@@ -146,6 +151,8 @@ GitHub から直接導入済みの場合は、先に下の「削除」を実行�
 | 手元を直す | 「このやり取りをスキルに反映して」 |
 | 持ち帰る | 「main との差分を確認して、持ち帰り用のプロンプトを出して」 |
 | 取り込む | 「main を取り込んで」 |
+
+取り込みは main を取得できないと中止する。差分の確認は、古い情報との比較であることを示して続けられる。取り込みでは clone の外で組み立てて退避ブランチと照合し、通ってから clone を動かす。
 
 手元の変更は commit すると導入先に反映できる（push はしない）。持ち帰る内容に、社内の固有名詞や個人情報を含めない。社外で入力してよいかは、会社のルールで確認する。
 
