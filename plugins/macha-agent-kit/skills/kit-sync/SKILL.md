@@ -37,8 +37,8 @@ macha-agent-kit に反映して
 ## 取り込み（main の反映）
 
 1. `git fetch origin` に失敗したら中止する。
-2. `git status --porcelain` で確かめ、commit していない変更（未追跡を含む）があれば手元に commit する。
-3. 手元の変更（`git diff $(git merge-base HEAD origin/main) HEAD`）を1件ずつ、追加・変更・削除の別を付けて、次の3つに分ける。
+2. clone の状態を記録する: ブランチ名（`git symbolic-ref --short HEAD`。ブランチにいなければ中止）、commit（`git rev-parse HEAD`）、`git status --porcelain --untracked-files=all` の結果。手順4の承認まで、`git add` も commit もしない。
+3. 手元の変更を1件ずつ、追加・変更・削除の別を付けて、次の3つに分ける。対象は `git diff $(git merge-base HEAD origin/main)`（commit していない追跡中の変更も含む）と、未追跡ファイルの中身。
 
    | 分類 | 基準 |
    |---|---|
@@ -46,22 +46,30 @@ macha-agent-kit に反映して
    | 未反映 | main に無い |
    | 手元限定 | この PC だけに残すもの（特定の取引先や案件向けの決まりなど） |
 
-4. 一覧を示し、main に合わせてよいかを聞く。承認を待つ。
-5. 退避ブランチを作る: `git branch backup/<日時>`。`git rev-parse` で HEAD と同じ commit を指すことを確かめる。
-6. clone の外の一時フォルダに作業フォルダを作る: `git worktree add --detach <一時フォルダ> origin/main`。照合が終わるまで clone は変えない（clone のフォルダを直接読む導入先には、書き換えた時点で反映されるため）。
-7. 作業フォルダに未反映と手元限定の追加・変更・削除を入れ直して commit する。
-8. 作業フォルダで `git diff backup/<日時> HEAD` と `git diff origin/main HEAD` を見て、一覧と照合する。
+4. 一覧と、commit していないファイル（追跡中の変更と未追跡を分ける）を示し、どのファイルを commit に含めるかと、main に合わせてよいかを聞く。承認を待つ。
+   - 未追跡ファイルは、承認されたものだけを含める。含めないものは触らずに残し、取り込みの対象からも外す。
+   - 追跡中の変更を含めないと言われたら中止する。利用者が退避した後に手順1から行う。
+5. 手順2の記録から変わっていないことを確かめる（変わっていれば手順2からやり直す）。含めるファイルがあれば、未追跡のものだけ `git add -- <ファイル>` してから、`git commit -m <内容> -- <ファイル>`（削除や改名は元のパスも指定する）で commit する。`git add -A` と `git add .` は使わない。
+6. 退避ブランチを作る: `git branch backup/<日時>`。`git rev-parse` で HEAD と同じ commit を指すことを確かめる。
+7. clone の外の一時フォルダに作業フォルダを作る: `git worktree add --detach <一時フォルダ> origin/main`。照合が終わるまで clone は変えない（clone のフォルダを直接読む導入先には、書き換えた時点で反映されるため）。
+8. 作業フォルダに未反映と手元限定の追加・変更・削除を入れ直して commit する。
+9. 作業フォルダで `git diff backup/<日時> HEAD` と `git diff origin/main HEAD` を見て、一覧と照合する。
    - 未反映と手元限定の追加・変更・削除の意図が、すべて保たれている。
    - 反映済みの内容が、同じ意味で入っている。
    - origin/main との差が、未反映と手元限定だけである（意図しない変更がない）。
-9. 別のサブエージェントにも照合させる。可能なら会話履歴を引き継がず、依頼、退避ブランチ名、作業フォルダの場所、一覧、手順8の基準を渡す。自分の照合結果は渡さない。読み取りだけで作業し、再委任しないよう指示する。
-10. 復元漏れや意図しない変更があれば、差分と照合して直し、同じサブエージェントに再確認させる。解消できる問題がなくなるまで繰り返す。
-11. 解消できなければ、clone も導入先も変えずに中止する。残った問題、退避ブランチ名、作業フォルダの場所と復旧方法（clone は元のまま使える。やり直す場合は `git worktree remove --force <一時フォルダ>` の後に手順1から）を伝える。
-12. 解消したら、clone の `git rev-parse HEAD` が退避ブランチと同じで、`git status --porcelain` に何も出ないことを確かめる。違えば（照合中に変更が入っている）clone を動かさず、作業フォルダを消して手順1からやり直す。同じなら clone で `git reset --keep <作業フォルダの commit>` を実行し、作業フォルダの外に出てから `git worktree remove <一時フォルダ>` で消す。`reset --keep` が失敗したら中止して伝える。
-13. 下の「導入先の更新」を実行する。
-14. 取り込んだ内容、残した内容、退避ブランチ名、エージェントごとの結果を伝える。取り込み前に戻す場合は `git reset --keep backup/<日時>` の後に「導入先の更新」を行う。
+10. 別のサブエージェントにも照合させる。可能なら会話履歴を引き継がず、依頼、退避ブランチ名、作業フォルダの場所、一覧、手順9の基準を渡す。自分の照合結果は渡さない。読み取りだけで作業し、再委任しないよう指示する。
+11. 復元漏れや意図しない変更があれば、差分と照合して直し、同じサブエージェントに再確認させる。解消できる問題がなくなるまで繰り返す。
+12. 解消できなければ、clone も導入先も変えずに中止する。残った問題、退避ブランチ名、作業フォルダの場所と復旧方法（clone は元のまま使える。やり直す場合は `git worktree remove --force <一時フォルダ>` の後に手順1から）を伝える。
+13. 解消したら、clone が次のすべてを満たすことを確かめる。
+    - `git symbolic-ref --short HEAD` が、手順2のブランチ名と同じ。
+    - `git rev-parse HEAD` が、退避ブランチと同じ。
+    - `git status --porcelain --untracked-files=all` が、手順4で含めなかった未追跡ファイルだけ。
 
-サブエージェントを使えない環境では自分で照合し、別のエージェントの確認をしていないことを伝えて、手順12に進んでよいかを聞く。
+    満たさなければ（照合中に変更やブランチの切り替えがあった）clone を動かさず、ブランチも勝手に切り替えずに、作業フォルダを消して状況を伝える。やり直しは手順1から。満たせば clone で `git reset --keep <作業フォルダの commit>` を実行し、作業フォルダの外に出てから `git worktree remove <一時フォルダ>` で消す。`reset --keep` が失敗したら中止して伝える。
+14. 下の「導入先の更新」を実行する。
+15. 取り込んだ内容、残した内容、退避ブランチ名、エージェントごとの結果を伝える。取り込み前に戻す場合は、手順2のブランチにいて、HEAD が取り込んだ直後の commit と同じことを確かめてから `git reset --keep backup/<日時>` を実行し、「導入先の更新」を行う。違えば（後から commit が増えている、ブランチが違う）戻さずに聞く。
+
+サブエージェントを使えない環境では自分で照合し、別のエージェントの確認をしていないことを伝えて、手順13に進んでよいかを聞く。
 
 ## 導入先の更新
 
@@ -117,13 +125,20 @@ clone の内容を、導入済みのエージェントに反映する。判別�
 
 | エージェント | プラグインの導入先 |
 |---|---|
-| Claude Code | `claude plugin list --json` の `readFromFolder`。無ければ `installPath` |
+| Claude Code | `claude plugin list --json` の `installPath`。`readFromFolder` がある場合は、下の直接読み込みの確認をする |
 | Codex CLI | `codex plugin add --json` の `installedPath` |
-| Copilot CLI | Git は `<COPILOT_HOME、無ければ ~/.copilot>/installed-plugins/macha434-agent-kit/macha-agent-kit`、手元のフォルダはそのフォルダの `plugins/macha-agent-kit` |
+| Copilot CLI | `<COPILOT_HOME、無ければ ~/.copilot>/installed-plugins/macha434-agent-kit/macha-agent-kit`。手元のフォルダから導入していて、ここにコピーが無ければ、下の直接読み込みの確認をする |
 
 - プラグイン: `git diff --no-index --ignore-cr-at-eol <比較元>/plugins/macha-agent-kit/skills <導入先>/skills`
+- 比較元と導入先が同じフォルダになる比較は、古くても差分が出ないので、反映の根拠にしない。
+- フォルダを直接読む場合は、ファイルを比べずに次を確かめる。
+  - Claude Code: `readFromFolder` がこの clone の `plugins/macha-agent-kit` を指せば「反映済み（clone を直接読む）」。別のフォルダなら「未反映」。
+  - Copilot CLI: `copilot plugin marketplace list` の登録先がこの clone かを確かめる。一致しても「登録先は確認、読み込みは未確認」と伝え、反映済みとは言わない（直接読み込みは公式ドキュメントの記載で、実機では確かめていない）。
 - 共通指示: `git diff --no-index --ignore-cr-at-eol <clone>/instructions/common.md <書き込み先>`
-- 何も出ず終了コードが0なら反映済み。差がある場合やパスが見つからない場合は、更新を1回やり直す。それでも直らなければ「未反映」として、差分と復旧のコマンドを伝える。反映できたとは言わない。
+- 共通指示は、内容が一致していても、次の場合は読み込まれないので「未反映」とする。
+  - Codex CLI: 書き込み先と同じフォルダの `AGENTS.override.md` が空でない。このファイルは書き換えず、理由を伝えて扱いを聞く。
+  - Claude Code: 書き込み先と同じフォルダの `CLAUDE.md` に、`@AGENTS.md` か `@~/.claude/AGENTS.md` の行が無い。導入スクリプトを実行し直して確かめる。
+- ここまでの比較と確認を満たせば反映済み。差がある場合やパスが見つからない場合は、更新を1回やり直す。それでも直らなければ「未反映」として、差分と復旧のコマンドを伝える。反映できたとは言わない。
 - Git の比較元を `git fetch origin` で取得できなければ、そのエージェントは「確認できない」とする。古い `origin/main` と一致しても、反映済みとは言わない。
 - Git から導入しているエージェントのプラグインには、push していない変更は届かない。そのことを伝える。
 - 対象にしたエージェント、対象外にした理由、確認の結果を伝える。反映は次のセッションから効く。
