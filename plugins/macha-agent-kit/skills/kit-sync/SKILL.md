@@ -37,13 +37,11 @@ macha-agent-kit に反映して
 ## 取り込み（main の反映）
 
 1. `git fetch origin` に失敗したら中止する。
-2. clone の状態を記録する。手順4の承認まで、`git add` も commit もしない。
-   - ブランチ名: `git symbolic-ref --short HEAD`（ブランチにいなければ中止）
-   - commit: `git rev-parse HEAD` と `git rev-parse origin/main`
-   - 変更の一覧: `git -c core.quotePath=false status --porcelain --untracked-files=all`
-   - 内容: 一覧の各ファイルの `git hash-object -- <ファイル>`（削除されたファイルは「削除」と記録する）。一覧の表示は、変更済みや未追跡のファイルの中身がさらに変わっても同じになる
-   - stage した内容: `git ls-files -s`
-3. 手元の変更を1件ずつ、追加・変更・削除の別を付けて、次の3つに分ける。対象は `git diff $(git merge-base HEAD origin/main)`（commit していない追跡中の変更も含む）と、未追跡ファイルの中身。
+2. clone の状態を確かめる。利用者の変更は、`git add` も commit もしない。
+   - `git symbolic-ref --short HEAD` でブランチ名を確かめる。ブランチにいなければ中止する。
+   - `git -c core.quotePath=false status --porcelain --untracked-files=no` に何か出たら中止し、出たファイルを示して、利用者が commit してから頼み直すよう伝える。代わりに commit することは申し出ない。
+   - ブランチ名、`git rev-parse HEAD`、`git rev-parse origin/main` を記録する。
+3. 手元の変更を1件ずつ、追加・変更・削除の別を付けて、次の3つに分ける。対象は `git diff $(git merge-base HEAD origin/main)`。
 
    | 分類 | 基準 |
    |---|---|
@@ -51,11 +49,8 @@ macha-agent-kit に反映して
    | 未反映 | main に無い |
    | 手元限定 | この PC だけに残すもの（特定の取引先や案件向けの決まりなど） |
 
-4. 一覧と、commit していないファイル（追跡中の変更と未追跡を分ける）を示し、どのファイルを commit に含めるかと、main に合わせてよいかを聞く。承認を待つ。
-   - 未追跡ファイルは、承認されたものだけを含める。含めないものは触らずに残し、取り込みの対象からも外す。
-   - 追跡中の変更を含めないと言われたら中止する。利用者が退避した後に手順1から行う。
-   - `git diff --name-only` と `git diff --cached --name-only` の両方に出るファイルは、stage した内容も示す。commit されるのは作業ツリーの内容なので、stage した方を残したい場合は中止し、利用者が整理した後に手順1から行う。
-5. 手順2の記録を同じコマンドで取り直す。1つでも違えば、commit せずに手順2からやり直し、一覧を示し直して承認を取り直す。含めるファイルがあれば、未追跡のものだけ `git add -- <ファイル>` してから、`git commit -m <内容> -- <ファイル>`（削除や改名は元のパスも指定する）で commit する。`git add -A` と `git add .` は使わない。commit した後、含めた各ファイルの `git rev-parse HEAD:<ファイル>` が記録した内容と同じことを確かめ、違えば中止して伝える。
+4. 一覧を示し、main に合わせてよいかを聞く。承認を待つ。未追跡ファイル（`git -c core.quotePath=false status --porcelain --untracked-files=all` の `??`）があれば一緒に示し、取り込みの対象にせず、触らずに残すと伝える。
+5. 手順2の確認と記録をもう一度行う。ブランチ名か commit が記録と違えば、手順2からやり直して一覧を示し直し、承認を取り直す。
 6. 退避ブランチを作る: `git branch backup/<日時>`。`git rev-parse` で HEAD と同じ commit を指すことを確かめる。
 7. clone の外の一時フォルダに作業フォルダを作る: `git worktree add --detach <一時フォルダ> <手順2の origin/main の commit>`。照合が終わるまで clone は変えない（clone のフォルダを直接読む導入先には、書き換えた時点で反映されるため）。
 8. 作業フォルダに未反映と手元限定の追加・変更・削除を入れ直して commit する。
@@ -69,7 +64,7 @@ macha-agent-kit に反映して
 13. 解消したら、clone が次のすべてを満たすことを確かめる。
     - `git symbolic-ref --short HEAD` が、手順2のブランチ名と同じ。
     - `git rev-parse HEAD` が、退避ブランチと同じ。
-    - `git status --porcelain --untracked-files=all` が、手順4で含めなかった未追跡ファイルだけ。
+    - `git status --porcelain --untracked-files=no` に何も出ない。
 
     満たさなければ（照合中に変更やブランチの切り替えがあった）clone を動かさず、ブランチも勝手に切り替えずに、作業フォルダを消して状況を伝える。やり直しは手順1から。満たせば clone で `git reset --keep <作業フォルダの commit>` を実行し、作業フォルダの外に出てから `git worktree remove <一時フォルダ>` で消す。`reset --keep` が失敗したら中止して伝える。
 14. 下の「導入先の更新」を実行する。
