@@ -21,6 +21,7 @@ macha-agent-kit
 | `change-proposal` | 変更前の修正案の提示 |
 | `change-summary` | 変更後の変更点の説明 |
 | `skill-improvement` | 会話を元にしたスキルと共通指示の改善 |
+| `kit-sync` | main との差分の持ち帰りと取り込み |
 
 各スキルの手順と判断基準は `SKILL.md` にまとめている。別のファイルに分けると、読み込みが権限で止まり基準が使われないことがある。文章を作る3スキルの「文章共通の基準」は同じ内容にし、`bash scripts/check.sh` で確かめる。
 
@@ -77,7 +78,7 @@ WSL と Windows はホームが別なので、両方で使う場合はそれぞ�
 
 ## 更新
 
-編集はこのリポジトリで行い、commit して push する。導入先のコピーは直接編集しない。
+編集は clone で行う。導入先のコピーは更新で消えるので直接編集しない。
 
 ### スキル
 
@@ -113,6 +114,40 @@ bash scripts/install-instructions.sh
 ```
 
 PowerShell では `pwsh -File scripts/install-instructions.ps1` を使う。
+
+## 社用 PC（push しない）
+
+GitHub は読み取りだけに使い、直した内容は別の PC で手入力して main に入れる。
+
+```
+社用 PC: clone を直す → main との差分 → 短いプロンプト
+                                          ↓ 手入力
+別の PC: skill-improvement で反映 → push → main
+                                          ↓
+社用 PC: main を取り込む（未反映の分は残す）
+```
+
+導入（clone したフォルダを marketplace にする）:
+
+```sh
+git clone https://github.com/macha434/macha-agent-kit.git
+cd macha-agent-kit
+git remote set-url --push origin DISABLED
+claude plugin marketplace add ./
+claude plugin install macha-agent-kit@macha434-agent-kit
+```
+
+GitHub から直接導入済みの場合は、先に下の「削除」を実行する。共通指示は、同じ clone で「共通指示」のスクリプトを実行する。
+
+使い方:
+
+| したいこと | 頼み方の例 |
+| --- | --- |
+| 手元を直す | 「このやり取りをスキルに反映して」 |
+| 持ち帰る | 「main との差分を確認して、持ち帰り用のプロンプトを出して」 |
+| 取り込む | 「main を取り込んで」 |
+
+手元の変更は commit すると導入先に反映できる（push はしない）。持ち帰る内容に、社内の固有名詞や個人情報を含めない。社外で入力してよいかは、会社のルールで確認する。
 
 ## 削除
 
