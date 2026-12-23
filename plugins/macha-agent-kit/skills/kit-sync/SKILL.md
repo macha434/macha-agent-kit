@@ -37,7 +37,12 @@ macha-agent-kit に反映して
 ## 取り込み（main の反映）
 
 1. `git fetch origin` に失敗したら中止する。
-2. clone の状態を記録する: ブランチ名（`git symbolic-ref --short HEAD`。ブランチにいなければ中止）、commit（`git rev-parse HEAD`）、`git status --porcelain --untracked-files=all` の結果。手順4の承認まで、`git add` も commit もしない。
+2. clone の状態を記録する。手順4の承認まで、`git add` も commit もしない。
+   - ブランチ名: `git symbolic-ref --short HEAD`（ブランチにいなければ中止）
+   - commit: `git rev-parse HEAD` と `git rev-parse origin/main`
+   - 変更の一覧: `git -c core.quotePath=false status --porcelain --untracked-files=all`
+   - 内容: 一覧の各ファイルの `git hash-object -- <ファイル>`（削除されたファイルは「削除」と記録する）。一覧の表示は、変更済みや未追跡のファイルの中身がさらに変わっても同じになる
+   - stage した内容: `git ls-files -s`
 3. 手元の変更を1件ずつ、追加・変更・削除の別を付けて、次の3つに分ける。対象は `git diff $(git merge-base HEAD origin/main)`（commit していない追跡中の変更も含む）と、未追跡ファイルの中身。
 
    | 分類 | 基準 |
@@ -49,15 +54,16 @@ macha-agent-kit に反映して
 4. 一覧と、commit していないファイル（追跡中の変更と未追跡を分ける）を示し、どのファイルを commit に含めるかと、main に合わせてよいかを聞く。承認を待つ。
    - 未追跡ファイルは、承認されたものだけを含める。含めないものは触らずに残し、取り込みの対象からも外す。
    - 追跡中の変更を含めないと言われたら中止する。利用者が退避した後に手順1から行う。
-5. 手順2の記録から変わっていないことを確かめる（変わっていれば手順2からやり直す）。含めるファイルがあれば、未追跡のものだけ `git add -- <ファイル>` してから、`git commit -m <内容> -- <ファイル>`（削除や改名は元のパスも指定する）で commit する。`git add -A` と `git add .` は使わない。
+   - `git diff --name-only` と `git diff --cached --name-only` の両方に出るファイルは、stage した内容も示す。commit されるのは作業ツリーの内容なので、stage した方を残したい場合は中止し、利用者が整理した後に手順1から行う。
+5. 手順2の記録を同じコマンドで取り直す。1つでも違えば、commit せずに手順2からやり直し、一覧を示し直して承認を取り直す。含めるファイルがあれば、未追跡のものだけ `git add -- <ファイル>` してから、`git commit -m <内容> -- <ファイル>`（削除や改名は元のパスも指定する）で commit する。`git add -A` と `git add .` は使わない。commit した後、含めた各ファイルの `git rev-parse HEAD:<ファイル>` が記録した内容と同じことを確かめ、違えば中止して伝える。
 6. 退避ブランチを作る: `git branch backup/<日時>`。`git rev-parse` で HEAD と同じ commit を指すことを確かめる。
-7. clone の外の一時フォルダに作業フォルダを作る: `git worktree add --detach <一時フォルダ> origin/main`。照合が終わるまで clone は変えない（clone のフォルダを直接読む導入先には、書き換えた時点で反映されるため）。
+7. clone の外の一時フォルダに作業フォルダを作る: `git worktree add --detach <一時フォルダ> <手順2の origin/main の commit>`。照合が終わるまで clone は変えない（clone のフォルダを直接読む導入先には、書き換えた時点で反映されるため）。
 8. 作業フォルダに未反映と手元限定の追加・変更・削除を入れ直して commit する。
-9. 作業フォルダで `git diff backup/<日時> HEAD` と `git diff origin/main HEAD` を見て、一覧と照合する。
+9. 作業フォルダで `git diff backup/<日時> HEAD` と `git diff <手順2の origin/main の commit> HEAD` を見て、一覧と照合する。
    - 未反映と手元限定の追加・変更・削除の意図が、すべて保たれている。
    - 反映済みの内容が、同じ意味で入っている。
-   - origin/main との差が、未反映と手元限定だけである（意図しない変更がない）。
-10. 別のサブエージェントにも照合させる。可能なら会話履歴を引き継がず、依頼、退避ブランチ名、作業フォルダの場所、一覧、手順9の基準を渡す。自分の照合結果は渡さない。読み取りだけで作業し、再委任しないよう指示する。
+   - 手順2の origin/main の commit との差が、未反映と手元限定だけである（意図しない変更がない）。
+10. 別のサブエージェントにも照合させる。可能なら会話履歴を引き継がず、依頼、退避ブランチ名、手順2の origin/main の commit、作業フォルダの場所、一覧、手順9の基準を渡す。自分の照合結果は渡さない。読み取りだけで作業し、再委任しないよう指示する。
 11. 復元漏れや意図しない変更があれば、差分と照合して直し、同じサブエージェントに再確認させる。解消できる問題がなくなるまで繰り返す。
 12. 解消できなければ、clone も導入先も変えずに中止する。残った問題、退避ブランチ名、作業フォルダの場所と復旧方法（clone は元のまま使える。やり直す場合は `git worktree remove --force <一時フォルダ>` の後に手順1から）を伝える。
 13. 解消したら、clone が次のすべてを満たすことを確かめる。
