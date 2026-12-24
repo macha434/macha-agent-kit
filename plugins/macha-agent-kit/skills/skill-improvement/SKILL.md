@@ -29,7 +29,7 @@ description: 会話で出た指摘、言い直し、追加の指示を元に、m
 | 指摘の内容 | 反映先 |
 |---|---|
 | 良し悪しの基準、好み | 該当スキルの `SKILL.md` の「判断基準」 |
-| 文章を作るスキルに共通する基準 | `japanese-writing`、`findings-report`、`change-summary` の「文章共通の基準」（3つとも同じ内容にする） |
+| 文章を作るスキルに共通する基準 | `japanese-writing`、`findings-report`、`change-summary`、`tech-article` の「文章共通の基準」（4つとも同じ内容にする） |
 | 進める順番、出力の形 | 該当スキルの `SKILL.md` の手順 |
 | スキルが呼ばれない、違う場面で呼ばれる | 該当スキルの `description` |
 | どのチャットでも守る回答の形 | `instructions/common.md` |
