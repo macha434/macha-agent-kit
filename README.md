@@ -17,13 +17,14 @@ macha-agent-kit
 | スキル | 使う場面 |
 | --- | --- |
 | `japanese-writing` | 日本語文章の作成と推敲 |
+| `tech-article` | Qiita、Zenn の技術記事の作成と保存 |
 | `findings-report` | 調査結果や対応方針の報告文 |
 | `change-proposal` | 変更前の修正案の提示 |
 | `change-summary` | 変更後の変更点の説明 |
 | `skill-improvement` | 会話を元にしたスキルと共通指示の改善 |
 | `kit-sync` | main との差分の持ち帰りと取り込み |
 
-各スキルの手順と判断基準は `SKILL.md` にまとめている。別のファイルに分けると、読み込みが権限で止まり基準が使われないことがある。文章を作る3スキルの「文章共通の基準」と、`kit-sync` と `skill-improvement` の「導入先の更新」は同じ内容にし、`bash scripts/check.sh` で確かめる。
+各スキルの手順と判断基準は `SKILL.md` にまとめている。別のファイルに分けると、読み込みが権限で止まり基準が使われないことがある。文章を作る4スキルの「文章共通の基準」と、`kit-sync` と `skill-improvement` の「導入先の更新」は同じ内容にし、`bash scripts/check.sh` で確かめる。
 
 ## 導入
 
