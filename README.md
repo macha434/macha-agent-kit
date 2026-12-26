@@ -21,6 +21,8 @@ macha-agent-kit
 | `findings-report` | 調査結果や対応方針の報告文 |
 | `change-proposal` | 変更前の修正案の提示 |
 | `change-summary` | 変更後の変更点の説明 |
+| `adr` | 設計や開発の決定の記録 |
+| `requirements-writing` | 要件定義書の作成と修正 |
 | `skill-improvement` | 会話を元にしたスキルと共通指示の改善 |
 | `kit-sync` | main との差分の持ち帰りと取り込み |
 
