@@ -30,7 +30,8 @@ description: 会話で出た指摘、言い直し、追加の指示を元に、m
 | 指摘の内容 | 反映先 |
 |---|---|
 | 良し悪しの基準、好み | 該当スキルの `SKILL.md` の「判断基準」 |
-| 文章を作るスキルに共通する基準 | `japanese-writing`、`findings-report`、`change-summary`、`tech-article` の「文章共通の基準」（4つとも同じ内容にする） |
+| 文章を作るスキルに共通する基準 | `shared/writing-rules.md` |
+| 表、節、改行など文書に共通する基準 | `shared/document-rules.md` |
 | 進める順番、出力の形 | 該当スキルの `SKILL.md` の手順 |
 | スキルが呼ばれない、違う場面で呼ばれる | 該当スキルの `description` |
 | どのチャットでも守る回答の形 | `instructions/common.md` |
@@ -41,6 +42,7 @@ description: 会話で出た指摘、言い直し、追加の指示を元に、m
 - 会話の具体例から、次にも使える形にして書く。
 - 個人情報、仕事の固有名詞、秘密の値は書かない。
 - 既存の記述と重なる、または食い違う場合は、足さずに直す。
+- `shared/` にある節は `SKILL.md` を直接直さず、`shared/` を直して `bash scripts/sync-shared.sh` を実行する。
 - パスや構成などの定義は1か所にだけ書き、ほかは参照にする。`check.sh` で一致を確かめる節は、この限りではない。
 - ほかのファイルやスキルへの参照は、`SKILL.md` から1段までにする。
 

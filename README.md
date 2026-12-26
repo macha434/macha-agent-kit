@@ -28,7 +28,7 @@ macha-agent-kit
 | `skill-improvement` | 会話を元にしたスキルと共通指示の改善 |
 | `kit-sync` | main との差分の持ち帰りと取り込み |
 
-各スキルの手順と判断基準は `SKILL.md` にまとめている。別のファイルに分けると、読み込みが権限で止まり基準が使われないことがある。文章を作る4スキルの「文章共通の基準」と、`kit-sync` と `skill-improvement` の「導入先の更新」は同じ内容にし、`bash scripts/check.sh` で確かめる。
+各スキルの手順と判断基準は `SKILL.md` にまとめている。別のファイルに分けると、読み込みが権限で止まり基準が使われないことがある。複数のスキルで同じにする節（文書の基準、文章共通の基準、導入先の更新）は `shared/` で直し、`bash scripts/sync-shared.sh` で各 `SKILL.md` に書き込む。ずれは `bash scripts/check.sh` で確かめる。
 
 ## 導入
 
