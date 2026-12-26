@@ -28,6 +28,7 @@ mkdir -p "$docs"
     printf '# ドキュメント\n\n| ディレクトリ | 内容 |\n|---|---|\n'
     for d in "$@"; do
         mkdir -p "$docs/$d"
+        : > "$docs/$d/.gitkeep"
         printf '| [%s](%s/) | %s |\n' "$d" "$d" "$(desc "$d")"
     done
     printf '\n`docs` の直下に置くファイルは、この README だけにする。\n'

@@ -17,6 +17,7 @@ New-Item -ItemType Directory -Path $docs | Out-Null
 $lines = @('# ドキュメント', '', '| ディレクトリ | 内容 |', '|---|---|')
 foreach ($d in $Dirs) {
     New-Item -ItemType Directory -Path (Join-Path $docs $d) | Out-Null
+    New-Item -ItemType File -Path (Join-Path $docs "$d/.gitkeep") | Out-Null
     $lines += "| [$d]($d/) | $($desc[$d]) |"
 }
 $lines += @('', '`docs` の直下に置くファイルは、この README だけにする。')
